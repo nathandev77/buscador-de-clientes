@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeadHunter Dev - Radar de Clientes Locais & CRM</title>
+  
+  <!-- Google Fonts & Font Awesome Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Leaflet CSS for Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  
+  <!-- Custom Stylesheets -->
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/kanban.css">
+</head>
+<body class="dark-theme">
+  <!-- APP CONTAINER -->
+  <div id="app" class="app-layout">
+    
+    <!-- TOP HEADER -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-logo">
+          <i class="fa-solid fa-crosshairs pulse-icon"></i>
+        </div>
+        <div class="brand-text">
+          <h1>LeadHunter <span>Dev</span></h1>
+          <p>Radar de Prospecção Local & CRM para Desenvolvedores Web</p>
+        </div>
+      </div>
+
+      <!-- MAIN TABS -->
+      <nav class="header-nav">
+        <button class="nav-tab active" data-tab="radar" id="tab-btn-radar">
+          <i class="fa-solid fa-satellite-dish"></i>
+          <span>Radar de Leads</span>
+          <span class="badge-count" id="radar-count-badge">0</span>
+        </button>
+        <button class="nav-tab" data-tab="crm" id="tab-btn-crm">
+          <i class="fa-solid fa-chart-kanban"></i>
+          <span>Funil CRM</span>
+          <span class="badge-count crm-badge" id="crm-count-badge">0</span>
+        </button>
+        <button class="nav-tab" data-tab="scripts" id="tab-btn-scripts">
+          <i class="fa-solid fa-comments-dollar"></i>
+          <span>Scripts de Vendas</span>
+        </button>
+      </nav>
+
+      <!-- HEADER ACTIONS -->
+      <div class="header-actions">
+        <div class="dev-profile-pill" id="open-settings-btn" title="Configurações do Desenvolvedor">
+          <div class="avatar-circle">
+            <i class="fa-solid fa-code"></i>
+          </div>
+          <div class="dev-info">
+            <span class="dev-name" id="header-dev-name">Nathan Dev</span>
+            <span class="dev-status">Prospecção Ativa</span>
+          </div>
+          <i class="fa-solid fa-gear settings-icon"></i>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT VIEW AREA -->
+    <main class="app-content">
+
+      <!-- ============================================== -->
+      <!-- TAB 1: RADAR DE LEADS (BUSCADOR LOCAL) -->
+      <!-- ============================================== -->
+      <section id="view-radar" class="tab-view active">
+        
+        <!-- SEARCH & FILTER BAR -->
+        <div class="search-panel">
+          <div class="search-panel-top">
+            
+            <!-- Location & Address Input -->
+            <div class="input-group location-input-group">
+              <label for="address-input"><i class="fa-solid fa-location-dot"></i> Sua Localização / Cidade / Bairro</label>
+              <div class="input-wrapper">
+                <input type="text" id="address-input" placeholder="Ex: Av. Paulista, São Paulo ou digite seu bairro..." autocomplete="off">
+                <button type="button" class="btn-icon" id="btn-my-location" title="Usar minha localização GPS atual">
+                  <i class="fa-solid fa-location-crosshairs"></i>
+                  <span>Meu GPS</span>
+                </button>
+              </div>
+              <div id="address-suggestions" class="suggestions-dropdown hidden"></div>
+            </div>
+
+            <!-- Radius Selector -->
+            <div class="input-group radius-input-group">
+              <label for="radius-select"><i class="fa-solid fa-bullseye"></i> Raio de Busca</label>
+              <div class="select-wrapper">
+                <select id="radius-select">
+                  <option value="1000">1 km (A pé / Vizinhos)</option>
+                  <option value="2000" selected>2 km (Meu Bairro)</option>
+                  <option value="3500">3.5 km (Região)</option>
+                  <option value="5000">5 km (Bairros Vizinhos)</option>
+                  <option value="10000">10 km (Cidade / Centro)</option>
+                  <option value="20000">20 km (Grande Região)</option>
+                </select>
+                <i class="fa-solid fa-chevron-down"></i>
+              </div>
+            </div>
+
+            <!-- Category Selector -->
+            <div class="input-group category-input-group">
+              <label for="category-select"><i class="fa-solid fa-tag"></i> Nicho do Comércio</label>
+              <div class="select-wrapper">
+                <select id="category-select">
+                  <option value="all">🌟 Todos os Comércios Locais</option>
+                  <option value="health_beauty">🩺 Clínicas, Dentistas, Saúde & Beleza</option>
+                  <option value="food">🍕 Restaurantes, Bares, Cafés & Pizzarias</option>
+                  <option value="retail_shops">🛍️ Lojas Físicas, Roupas & Varejo</option>
+                  <option value="services_offices">⚖️ Escritórios, Imobiliárias & Serviços</option>
+                  <option value="fitness_sports">🏋️ Academias, Crossfit & Esportes</option>
+                  <option value="auto">🚗 Oficinas Mecânicas & Estética Automotiva</option>
+                </select>
+                <i class="fa-solid fa-chevron-down"></i>
+              </div>
+            </div>
+
+            <!-- Keyword Filter -->
+            <div class="input-group keyword-input-group">
+              <label for="keyword-input"><i class="fa-solid fa-filter"></i> Palavra-chave (Opcional)</label>
+              <input type="text" id="keyword-input" placeholder="Ex: Hamburgueria, Odonto...">
+            </div>
+
+            <!-- Engine Selector -->
+            <div class="input-group engine-input-group">
+              <label for="engine-select"><i class="fa-brands fa-google text-orange"></i> Motor de Busca</label>
+              <div class="select-wrapper">
+                <select id="engine-select">
+                  <option value="google_direct" selected>🔍 Busca Direta Google & Redes (Sem Cartão / Gratuito)</option>
+                  <option value="osm">🌍 OpenStreetMap Expandido (Todos os Nós)</option>
+                  <option value="google">🚀 Google Places API Oficial (Com Chave)</option>
+                </select>
+                <i class="fa-solid fa-chevron-down"></i>
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="search-btn-wrapper">
+              <button id="btn-search-leads" class="btn btn-primary btn-glow">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <span>Buscar Clientes</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- QUICK OPPORTUNITY FILTER CHIPS -->
+          <div class="filter-chips-row">
+            <span class="filter-label"><i class="fa-solid fa-sliders"></i> Oportunidades:</span>
+            <button class="chip-filter active" data-filter="all">Todos (<span id="count-chip-all">0</span>)</button>
+            <button class="chip-filter chip-hot" data-filter="sem_site">🔥 Sem Site Detectado (<span id="count-chip-sem-site">0</span>)</button>
+            <button class="chip-filter chip-whatsapp" data-filter="with_whatsapp">📱 Com WhatsApp (<span id="count-chip-whatsapp">0</span>)</button>
+            <button class="chip-filter chip-ecommerce" data-filter="ecommerce">🛍️ E-commerce (<span id="count-chip-ecommerce">0</span>)</button>
+            <button class="chip-filter chip-erp" data-filter="erp_system">📅 Sistema / ERP (<span id="count-chip-erp">0</span>)</button>
+            
+            <div class="view-toggle">
+              <button class="btn-toggle active" id="view-split-btn" title="Visualização Dividida (Mapa + Lista)"><i class="fa-solid fa-table-columns"></i></button>
+              <button class="btn-toggle" id="view-list-btn" title="Apenas Lista de Leads"><i class="fa-solid fa-list"></i></button>
+              <button class="btn-toggle" id="view-map-btn" title="Apenas Mapa Interativo"><i class="fa-solid fa-map"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RADAR VIEW SPLIT (MAP + LEADS LIST) -->
+        <div class="radar-content-grid" id="radar-grid">
+          
+          <!-- MAP CONTAINER -->
+          <div class="map-card" id="map-container-wrapper">
+            <div class="map-header">
+              <div class="map-title">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>Radar Geográfico</span>
+              </div>
+              <div class="map-legend">
+                <span class="legend-item"><span class="dot dot-hot"></span> Sem Site (Lead Quente)</span>
+                <span class="legend-item"><span class="dot dot-site"></span> Com Site</span>
+              </div>
+            </div>
+            <div id="leaflet-map" class="map-viewport"></div>
+          </div>
+
+          <!-- LEADS LIST CONTAINER -->
+          <div class="leads-list-card" id="leads-list-wrapper">
+            <div class="leads-list-header">
+              <div class="list-title">
+                <h3>Comércios Mapeados</h3>
+                <span class="lead-count-badge" id="results-count-text">Nenhuma busca realizada</span>
+              </div>
+              <div class="list-actions">
+                <button class="btn btn-secondary btn-sm" id="btn-export-search-csv" title="Exportar resultado da busca para CSV">
+                  <i class="fa-solid fa-file-csv"></i> Exportar CSV
+                </button>
+              </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="leads-loading" class="empty-state hidden">
+              <div class="spinner"></div>
+              <p>Escaneando comércios na sua região...</p>
+              <small>Consultando OpenStreetMap e analisando presença digital</small>
+            </div>
+
+            <!-- Initial / Empty State -->
+            <div id="leads-empty" class="empty-state">
+              <div class="empty-icon"><i class="fa-solid fa-compass"></i></div>
+              <h4>Pronto para encontrar clientes na sua região</h4>
+              <p>Clique em <strong>"Meu GPS"</strong> ou digite seu bairro/cidade e clique em <strong>"Buscar Clientes"</strong> para listar todos os comércios locais!</p>
+              <div class="quick-tips">
+                <div class="tip-card">
+                  <i class="fa-solid fa-bolt text-warning"></i>
+                  <span>Identificamos comércios sem site para você ofertar <strong>Landing Pages</strong>.</span>
+                </div>
+                <div class="tip-card">
+                  <i class="fa-solid fa-whatsapp text-success"></i>
+                  <span>Gere mensagens de WhatsApp personalizadas com <strong>1 clique</strong>.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Leads Container -->
+            <div id="leads-items-container" class="leads-items-grid hidden"></div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ============================================== -->
+      <!-- TAB 2: CRM KANBAN (FUNIL DE VENDAS) -->
+      <!-- ============================================== -->
+      <section id="view-crm" class="tab-view hidden">
+        
+        <!-- CRM STATS HERO -->
+        <div class="crm-stats-grid">
+          <div class="crm-stat-card">
+            <div class="stat-icon icon-purple"><i class="fa-solid fa-funnel-dollar"></i></div>
+            <div class="stat-details">
+              <span class="stat-label">Total no Funil</span>
+              <strong class="stat-value" id="stat-total-leads">0</strong>
+              <small class="stat-hint">Leads salvos</small>
+            </div>
+          </div>
+
+          <div class="crm-stat-card">
+            <div class="stat-icon icon-blue"><i class="fa-solid fa-paper-plane"></i></div>
+            <div class="stat-details">
+              <span class="stat-label">Em Negociação</span>
+              <strong class="stat-value" id="stat-in-negotiation">0</strong>
+              <small class="stat-hint">Reuniões / Conversas</small>
+            </div>
+          </div>
+
+          <div class="crm-stat-card">
+            <div class="stat-icon icon-orange"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+            <div class="stat-details">
+              <span class="stat-label">Valor em Propostas</span>
+              <strong class="stat-value" id="stat-pipeline-value">R$ 0,00</strong>
+              <small class="stat-hint">Potencial em aberto</small>
+            </div>
+          </div>
+
+          <div class="crm-stat-card card-glow-success">
+            <div class="stat-icon icon-green"><i class="fa-solid fa-trophy"></i></div>
+            <div class="stat-details">
+              <span class="stat-label">Total Fechado 🎉</span>
+              <strong class="stat-value text-success" id="stat-won-value">R$ 0,00</strong>
+              <small class="stat-hint"><span id="stat-won-count">0</span> projetos fechados</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- CRM CONTROLS BAR -->
+        <div class="crm-controls-bar">
+          <div class="crm-controls-left">
+            <div class="input-wrapper search-crm-wrapper">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="crm-search-filter" placeholder="Filtrar por nome do comércio ou nicho...">
+            </div>
+          </div>
+          <div class="crm-controls-right">
+            <button class="btn btn-secondary" id="btn-export-crm-csv">
+              <i class="fa-solid fa-file-excel"></i> Exportar Leads (CSV)
+            </button>
+            <button class="btn btn-primary" id="btn-add-manual-lead">
+              <i class="fa-solid fa-plus"></i> Adicionar Lead Manual
+            </button>
+          </div>
+        </div>
+
+        <!-- KANBAN BOARD -->
+        <div class="kanban-board" id="kanban-board-container">
+          <!-- Columns will be injected dynamically -->
+        </div>
+
+      </section>
+
+      <!-- ============================================== -->
+      <!-- TAB 3: SCRIPTS DE VENDAS & COPYS -->
+      <!-- ============================================== -->
+      <section id="view-scripts" class="tab-view hidden">
+        <div class="scripts-page-container">
+          
+          <div class="scripts-header-box">
+            <div class="header-text">
+              <h2><i class="fa-solid fa-fire text-orange"></i> Scripts de Abordagem Comercial para Dev Web</h2>
+              <p>Modelos de alta conversão testados para WhatsApp, E-mail e Direct do Instagram. Copie ou personalize como desejar!</p>
+            </div>
+            <button class="btn btn-primary" id="btn-create-custom-script">
+              <i class="fa-solid fa-plus"></i> Criar Novo Script
+            </button>
+          </div>
+
+          <div class="scripts-grid" id="scripts-cards-grid">
+            <!-- Injected via JavaScript -->
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL 1: WHATSAPP OUTREACH DISPATCHER -->
+  <!-- ============================================== -->
+  <div class="modal-overlay hidden" id="whatsapp-modal">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div class="modal-title-with-icon">
+          <div class="icon-circle whatsapp-circle">
+            <i class="fa-brands fa-whatsapp"></i>
+          </div>
+          <div>
+            <h3 id="wa-modal-lead-name">Comércio</h3>
+            <span class="modal-subtitle" id="wa-modal-lead-category">Restaurante / Sem site</span>
+          </div>
+        </div>
+        <button class="btn-close-modal" id="btn-close-wa-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body">
+        
+        <div class="wa-modal-top-info">
+          <div class="info-pill">
+            <i class="fa-solid fa-phone"></i>
+            <span id="wa-modal-phone-display">(11) 99999-9999</span>
+          </div>
+          <div class="info-pill" id="wa-modal-opp-badge">
+            <i class="fa-solid fa-fire"></i>
+            <span>Sem Site Detectado</span>
+          </div>
+          <div class="info-pill">
+            <i class="fa-solid fa-location-dot"></i>
+            <span id="wa-modal-address-display">São Paulo - SP</span>
+          </div>
+        </div>
+
+        <div class="script-select-row">
+          <label for="wa-script-selector"><i class="fa-solid fa-wand-magic-sparkles"></i> Escolha o Script de Venda:</label>
+          <select id="wa-script-selector" class="form-select">
+            <!-- Injected dynamically -->
+          </select>
+        </div>
+
+        <div class="message-preview-box">
+          <div class="preview-header">
+            <span><i class="fa-solid fa-comment-dots"></i> Mensagem Personalizada (Você pode editar antes de enviar):</span>
+            <button class="btn btn-text-sm" id="btn-copy-wa-text"><i class="fa-regular fa-copy"></i> Copiar Texto</button>
+          </div>
+          <textarea id="wa-message-textarea" rows="7" class="form-textarea"></textarea>
+        </div>
+
+        <div class="wa-quick-actions-row">
+          <div class="dev-name-field">
+            <label for="wa-dev-name-input">Seu Nome na Mensagem:</label>
+            <input type="text" id="wa-dev-name-input" class="form-input" value="Nathan">
+          </div>
+          <div class="stage-after-send">
+            <label for="wa-move-stage-select">Mudar status no CRM após enviar:</label>
+            <select id="wa-move-stage-select" class="form-select">
+              <option value="contacted" selected>➔ Primeiro Contato Feito</option>
+              <option value="in_negotiation">➔ Em Conversa / Reunião</option>
+              <option value="no_change">Não alterar</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-cancel-wa-modal">Cancelar</button>
+        <button class="btn btn-success btn-glow-green" id="btn-launch-whatsapp">
+          <i class="fa-brands fa-whatsapp"></i>
+          <span>Abrir no WhatsApp & Salvar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL 2: LEAD DETAILS & NOTES (CRM) -->
+  <!-- ============================================== -->
+  <div class="modal-overlay hidden" id="lead-details-modal">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="lead-modal-title">Detalhes do Lead</h3>
+          <span class="modal-subtitle" id="lead-modal-subtitle">Nicho & Localização</span>
+        </div>
+        <button class="btn-close-modal" id="btn-close-lead-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <form id="lead-edit-form">
+          <input type="hidden" id="edit-lead-id">
+          
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="edit-lead-name">Nome do Comércio / Empresa *</label>
+              <input type="text" id="edit-lead-name" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label for="edit-lead-category">Categoria / Nicho</label>
+              <input type="text" id="edit-lead-category" class="form-input">
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label for="edit-lead-phone">Telefone / WhatsApp</label>
+              <input type="text" id="edit-lead-phone" class="form-input" placeholder="(11) 99999-9999">
+            </div>
+            <div class="form-group">
+              <label for="edit-lead-website">Website Atual (se houver)</label>
+              <input type="url" id="edit-lead-website" class="form-input" placeholder="https://...">
+            </div>
+            <div class="form-group">
+              <label for="edit-lead-stage">Etapa no Funil</label>
+              <select id="edit-lead-stage" class="form-select">
+                <option value="discovered">Descoberto</option>
+                <option value="contacted">Primeiro Contato Feito</option>
+                <option value="in_negotiation">Em Conversa / Reunião</option>
+                <option value="proposal_sent">Proposta Enviada</option>
+                <option value="won">Fechado 🎉</option>
+                <option value="lost">Recusado / Sem Interesse</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="edit-lead-deal-value">Valor do Projeto / Orçamento (R$)</label>
+              <input type="number" id="edit-lead-deal-value" class="form-input" placeholder="Ex: 1500" step="50">
+            </div>
+            <div class="form-group">
+              <label for="edit-lead-address">Endereço Completo</label>
+              <input type="text" id="edit-lead-address" class="form-input">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-lead-notes">Anotações & Próximos Passos (Histórico)</label>
+            <textarea id="edit-lead-notes" class="form-textarea" rows="4" placeholder="Ex: Liguei e conversei com o dono Marcelo. Ele quer uma landing page para o final do mês. Retornar na quinta-feira."></textarea>
+          </div>
+
+          <!-- History Timeline -->
+          <div class="history-section">
+            <h4><i class="fa-solid fa-clock-rotate-left"></i> Histórico de Interações:</h4>
+            <div class="history-list" id="lead-history-list"></div>
+          </div>
+
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger btn-sm" id="btn-delete-lead">
+          <i class="fa-solid fa-trash"></i> Excluir Lead
+        </button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-lead-edit">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="btn-save-lead-edit">
+            <i class="fa-solid fa-check"></i> Salvar Alterações
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL 3: AUDITOR DE SITE RÁPIDO -->
+  <!-- ============================================== -->
+  <div class="modal-overlay hidden" id="audit-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-with-icon">
+          <div class="icon-circle"><i class="fa-solid fa-stethoscope"></i></div>
+          <div>
+            <h3>Auditor de Presença Digital</h3>
+            <span class="modal-subtitle" id="audit-modal-target-url">https://...</span>
+          </div>
+        </div>
+        <button class="btn-close-modal" id="btn-close-audit-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body" id="audit-modal-content">
+        <div class="spinner"></div>
+        <p class="text-center">Analisando site, certificado SSL e velocidade...</p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-close-audit-btn">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL 4: CONFIGURAÇÕES DO DESENVOLVEDOR -->
+  <!-- ============================================== -->
+  <div class="modal-overlay hidden" id="settings-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-with-icon">
+          <div class="icon-circle"><i class="fa-solid fa-user-gear"></i></div>
+          <div>
+            <h3>Configurações do Desenvolvedor</h3>
+            <span class="modal-subtitle">Personalize seus dados para as abordagens automáticas</span>
+          </div>
+        </div>
+        <button class="btn-close-modal" id="btn-close-settings-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="settings-dev-name">Seu Nome ou Nome da sua Agência</label>
+          <input type="text" id="settings-dev-name" class="form-input" placeholder="Ex: Nathan Silva">
+        </div>
+        <div class="form-group">
+          <label for="settings-dev-role">Sua Especialidade</label>
+          <input type="text" id="settings-dev-role" class="form-input" placeholder="Ex: Desenvolvedor Web & Especialista em Vendas Online">
+        </div>
+        <div class="form-group">
+          <label for="settings-default-city">Sua Cidade / Região Principal</label>
+          <input type="text" id="settings-default-city" class="form-input" placeholder="Ex: São Paulo - SP">
+        </div>
+        <div class="form-group">
+          <label for="settings-google-api-key"><i class="fa-brands fa-google text-orange"></i> Chave da Google Places API (Places API Key)</label>
+          <input type="password" id="settings-google-api-key" class="form-input" placeholder="AIzaSy...">
+          <small class="text-muted" style="font-size: 11px; margin-top: 4px;">Chave integrada para puxar 100% de todos os comércios do Google Maps.</small>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-cancel-settings">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-settings">Salvar Perfil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- External Scripts: Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- App JS Modules -->
+  <script src="js/copyGenerator.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/prospector.js"></script>
+  <script src="js/crm.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "buscador-de-clientes-dev",
+  "version": "1.0.0",
+  "description": "Buscador de Clientes Locais & CRM de Prospecção para Desenvolvedores Web",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "keywords": [
+    "lead-generation",
+    "web-developer",
+    "crm",
+    "prospecting",
+    "local-business"
+  ],
+  "author": "Antigravity Dev",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.7.9",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

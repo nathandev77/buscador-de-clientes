@@ -1,0 +1,24 @@
+﻿# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Data with sensitive keys or private leads
+server/data/*.json
+!server/data/*.example.json
+
+# Dependencies
+node_modules/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS & IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
